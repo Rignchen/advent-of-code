@@ -1,5 +1,5 @@
 use std::ops::Sub;
-use crate::get_input;
+use crate::{get_input, passthrough as dbg};
 
 #[derive(Debug, Clone, Copy)]
 pub enum Waypoint {

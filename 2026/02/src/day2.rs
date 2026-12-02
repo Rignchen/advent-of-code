@@ -1,4 +1,4 @@
-use crate::{get_input, day1::*};
+use crate::{get_input, passthrough as dbg, day1::*};
 
 pub fn main() -> u64 {
 	let mut input = dbg!(Waypoint::parse_vec(&get_input()));
