@@ -2,7 +2,7 @@ use std::ops::Sub;
 use crate::get_input;
 
 #[derive(Debug, Clone, Copy)]
-enum Waypoint {
+pub enum Waypoint {
 	Red    = 0,
 	Orange = 1,
 	Yellow = 2,
@@ -22,7 +22,7 @@ impl Waypoint {
 			_ => unreachable!("Unknown waypoint {c:?}"),
 		}
 	}
-	fn parse_vec(text: &str) -> Vec<Self> {
+	pub fn parse_vec(text: &str) -> Vec<Self> {
 		text.trim().chars().map(Self::parse).collect()
 	}
 }
@@ -35,15 +35,19 @@ impl Sub for Waypoint {
 	}
 }
 
-pub fn main() -> u64 {
+pub fn get_travel_distance(wp: Vec<Waypoint>) -> u64 {
 	let mut total = 0_u64;
-	let input = dbg!(Waypoint::parse_vec(&get_input()));
-	let mut input_iter = input.iter();
+	let mut iter = wp.iter();
 	let mut current = Waypoint::Red;
-	while let Some(next) = input_iter.next() {
+	while let Some(next) = iter.next() {
 		total += (*next - current) as u64;
 		current = *next;
 	}
 	total
+}
+
+pub fn main() -> u64 {
+	let input = dbg!(Waypoint::parse_vec(&get_input()));
+	get_travel_distance(input)
 }
 
