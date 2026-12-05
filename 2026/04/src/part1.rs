@@ -1,6 +1,95 @@
-use crate::{get_input, passthrough as dbg};
+use crate::{get_input, passthrough };
+
+fn pause() {
+    let mut input = String::new();
+    std::io::stdin().read_line(&mut input).unwrap();
+}
+
+#[derive(Debug, Clone)]
+struct BarCode(Vec<Color>);
+impl BarCode {
+	fn parse(code: &str) -> Self {
+		Self(code.chars().map(Color::parse).collect())
+	}
+	fn parse_vec(text: &str) -> Vec<Self> {
+		text.lines().map(Self::parse).collect()
+	}
+
+	fn pattern(&self) -> Vec<Color> {
+		let start = self.0.iter().position(|x| x.get_color().is_some());
+		if start == None {
+			let out = vec![Color::Any];
+			eprintln!("{:?} -> {:?}", self.0, out);
+			return out;
+		};
+		let start = start.unwrap();
+		let end = self.0.len() - self.0.iter().rev().position(|x| x.get_color().is_some()).unwrap();
+		let pattern_max = &self.0[start..end];
+		let mut out = vec![pattern_max[0]];
+		let mut i = 0;
+		while i < pattern_max.len() {
+			//pause();
+			let compare_with = pattern_max.iter().skip(i);
+			let common = compare_with.clone().zip(out.clone());
+			//println!("i: {i}, out: {out:?}, pattern_max: {pattern_max:?}, compare_with: {:?}, common: {:?}", compare_with.clone().collect::<Vec<_>>(), common.clone().collect::<Vec<_>>());
+			let first_diff = common.clone().position(|(a,b)| *a != b && *a != Color::Any && b != Color::Any);
+			if first_diff == None {
+				//println!("TOTO");
+				i += common.len();
+				continue;
+			};
+			let to_add = /*first_diff.unwrap() + */ 1;
+			out = pattern_max[0..i+1].into();
+			i = out.len();
+			//i += to_add;
+			//println!("TATA: first_diff: {}, i: {i}, out: {out:?}, again: {}", first_diff.unwrap(), i < pattern_max.len());
+			//out = [out.repeat(j), compare_with.clone().take(to_add).map(|c| *c).collect::<Vec<_>>()].concat();
+		}
+		pivot(&mut out, start);
+		eprintln!("{:?} -> {:?}", self.0, out);
+		out
+	}
+}
+
+fn pivot<T>(vec: &mut Vec<T>, amount: usize) {
+	for _ in 0..amount {
+		let last = vec.pop().unwrap();
+		vec.insert(0, last);
+	}
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Color {
+	Red,
+	Orange,
+	Yellow,
+	Green,
+	Blue,
+	Violet,
+	Any,
+}
+impl Color {
+	fn parse(c: char) -> Self {
+		match c {
+			'r' => Self::Red,
+			'o' => Self::Orange,
+			'y' => Self::Yellow,
+			'g' => Self::Green,
+			'b' => Self::Blue,
+			'v' => Self::Violet,
+			'?' => Self::Any,
+			_ => unreachable!("Unknown waypoint {c:?}"),
+		}
+	}
+	fn get_color(&self) -> Option<Self> {
+		match self {
+			Self::Any => None,
+			c => Some(*c),
+		}
+	}
+}
 
 pub fn main() -> u64 {
-	let input = dbg!(&get_input());
-	0
+	let input = dbg!(BarCode::parse_vec(&get_input()));
+	input.iter().map(|code| code.pattern().len()).reduce(|a, b| a + b).unwrap() as u64
 }
