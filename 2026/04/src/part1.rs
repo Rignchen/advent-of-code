@@ -95,3 +95,51 @@ pub fn main() -> u64 {
 	let input = dbg!(BarCode::parse_vec(&get_input()));
 	input.iter().map(|code| code.pattern().len()).reduce(|a, b| a + b).unwrap() as u64
 }
+
+#[cfg(test)]
+#[allow(non_snake_case)]
+mod test {
+	use super::*;
+	use super::Color::*;
+
+	fn check(bar_code: &str, solution: Vec<Color>) {
+		let code = BarCode::parse(bar_code);
+		let small = code.pattern();
+		assert_eq!(small, solution);
+	}
+
+	#[test]
+	fn rgbrgbrgbr() {
+		check("rgbrgbrgbr rgb", vec![Red, Green, Blue]);
+	}
+
+	#[test]
+	fn _rv() {
+		check("?rv vr", vec![Violet, Red]);
+	}
+
+	#[test]
+	fn __bg_v__() {
+		check("??bg?v?? ?vbg", vec![Any, Violet, Blue, Green]);
+	}
+
+	#[test]
+	fn __b_____() {
+		check("??b????? b", vec![Blue]);
+	}
+
+	#[test]
+	fn ___() {
+		check("??? ?", vec![Any]);
+	}
+
+	#[test]
+	fn o__v___y() {
+		check("o??v???y o?yv?", vec![Orange, Any, Yellow, Violet, Any]);
+	}
+
+	#[test]
+	fn r_rbrgrb() {
+		check("r?rbrgrb rgrb", vec![Red, Green, Red, Blue]);
+	}
+}
