@@ -6,10 +6,12 @@ fn pause() {
 }
 
 #[derive(Debug, Clone)]
-struct BarCode(Vec<Color>);
+struct BarCode(Vec<Color>, Option<String>);
 impl BarCode {
 	fn parse(code: &str) -> Self {
-		Self(code.chars().map(Color::parse).collect())
+		let split = code.split_once(' ').map_or((code, None),|(cd, cm)| (cd, Some(cm.to_string())));
+		let puzzle = split.0.chars().map(Color::parse).collect();
+		Self(puzzle, split.1)
 	}
 	fn parse_vec(text: &str) -> Vec<Self> {
 		text.lines().map(Self::parse).collect()
@@ -46,7 +48,7 @@ impl BarCode {
 			//out = [out.repeat(j), compare_with.clone().take(to_add).map(|c| *c).collect::<Vec<_>>()].concat();
 		}
 		pivot(&mut out, start);
-		eprintln!("{:?} -> {:?}", self.0, out);
+		eprintln!("{:?} -> {:?}, ({})", self.0, out, self.clone().1.unwrap_or_default());
 		out
 	}
 }
