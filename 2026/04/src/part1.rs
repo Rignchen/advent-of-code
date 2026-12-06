@@ -18,6 +18,11 @@ impl BarCode {
 	}
 
 	fn pattern(&self) -> Vec<Color> {
+		let initial_pattern = self.pattern_with_optional_any();
+		self.remove_optional_any(initial_pattern)
+	}
+
+	fn pattern_with_optional_any(&self) -> Vec<Color> {
 		let start = self.0.iter().position(|x| x.get_color().is_some());
 		if start == None {
 			let out = vec![Color::Any];
@@ -49,6 +54,40 @@ impl BarCode {
 		}
 		pivot(&mut out, start);
 		eprintln!("{:?} -> {:?}, ({})", self.0, out, self.clone().1.unwrap_or_default());
+		out
+	}
+
+	fn remove_optional_any(&self, initial_pattern: Vec<Color>) -> Vec<Color> {
+		if (!initial_pattern.contains(&Color::Any)) {
+			return initial_pattern;
+		}
+		let mut out = initial_pattern.clone();
+		let mut i = 0;
+		let mut j = 0;
+		'main: while i < self.0.len() {
+			let compare_with = self.0.iter().skip(i);
+			let common = compare_with.clone().zip(out.clone());
+			i += common.len();
+			let mut k = 0;
+			for (initial, pattern) in common {
+				if *initial != pattern && *initial != Color::Any {
+					if pattern == Color::Any {
+						// change color in pattern
+						out[k] = *initial;
+						//println!("k:{k} out:{out:?}");
+					} else {
+						out = [initial_pattern.clone().repeat(j - 1), out].concat();
+						//println!("j:{j} out:{out:?}");
+						i = 0;
+						j = 0;
+						continue 'main;
+					}
+				}
+				k += 1;
+			}
+			j += 1;
+		}
+		eprintln!("-> {out:?}");
 		out
 	}
 }
