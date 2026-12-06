@@ -39,7 +39,7 @@ impl BarCode {
 				continue;
 			};
 			let to_add = /*first_diff.unwrap() + */ 1;
-			out = pattern_max[0..i+1].into();
+			out = pattern_max[0..(out.len()+1)].into();
 			i = out.len();
 			//i += to_add;
 			//println!("TATA: first_diff: {}, i: {i}, out: {out:?}, again: {}", first_diff.unwrap(), i < pattern_max.len());
