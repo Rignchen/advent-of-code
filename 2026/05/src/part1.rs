@@ -31,6 +31,33 @@ impl CoordinateMap {
 		}
 		Self(out)
 	}
+	fn solve(self, searched: &str) -> Self {
+		let coord = self.0[searched].clone();
+		let mut copy = self.clone();
+		match coord {
+			Coordinate::Offsetted { x, y, from } => {
+				copy = self.solve(&from);
+				let from = copy.0[&from].xy().unwrap();
+				let exact = Coordinate::Exact {
+					x: from.0 + x,
+					y: from.1 + y,
+				};
+				copy.0.insert(searched.to_string(), exact);
+			},
+			Coordinate::Between { first, second } => {
+				copy = self.solve(&first).solve(&second);
+				let first = &copy.0[&first].xy().unwrap();
+				let second = &copy.0[&second].xy().unwrap();
+				let middle = Coordinate::Exact {
+					x: (first.0 + second.0)/2,
+					y: (first.1 + second.1)/2,
+				};
+				copy.0.insert(searched.to_string(), middle);
+			},
+			Coordinate::Exact { x, y } => { }
+		};
+		copy
+	}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -72,12 +99,21 @@ impl Coordinate {
 			unreachable!("data is dirty: {line}")
 		}
 	}
+	fn xy(&self) -> Option<(&isize, &isize)> {
+		match self {
+			Self::Exact { x, y } => Some((x,y)),
+			_ => None,
+		}
+	}
 }
 
-pub fn main(input: &str) -> u64 {
+pub fn main(input: &str) -> (isize,isize) {
+	let searched = "SHOVEL";
 	let input = CoordinateMap::parse(input);
 	dbg!(input.0.len());
-	let usefull = input.filter_usefull("SHOVEL", &mut vec![]);
+	let usefull = input.filter_usefull(searched, &mut vec![]);
 	dbg!(usefull.0.len());
-	0
+	let solved = usefull.solve(searched);
+	let solution = solved.0[searched].xy().unwrap();
+	(*solution.0, *solution.1)
 }
