@@ -1,9 +1,5 @@
-use crate::{get_input, passthrough };
-
-fn pause() {
-    let mut input = String::new();
-    std::io::stdin().read_line(&mut input).unwrap();
-}
+use std::collections::HashSet;
+use crate::{get_input, passthrough as dbg};
 
 #[derive(Debug, Clone)]
 struct BarCode(Vec<Color>, Option<String>);
@@ -16,86 +12,14 @@ impl BarCode {
 	fn parse_vec(text: &str) -> Vec<Self> {
 		text.lines().map(Self::parse).collect()
 	}
-
-	fn pattern(&self) -> Vec<Color> {
-		let initial_pattern = self.pattern_with_optional_any();
-		self.remove_optional_any(initial_pattern)
-	}
-
-	fn pattern_with_optional_any(&self) -> Vec<Color> {
-		let start = self.0.iter().position(|x| x.get_color().is_some());
-		if start == None {
-			let out = vec![Color::Any];
-			eprintln!("{:?} -> {:?}", self.0, out);
-			return out;
-		};
-		let start = start.unwrap();
-		let end = self.0.len() - self.0.iter().rev().position(|x| x.get_color().is_some()).unwrap();
-		let pattern_max = &self.0[start..end];
-		let mut out = vec![pattern_max[0]];
-		let mut i = 0;
-		while i < pattern_max.len() {
-			//pause();
-			let compare_with = pattern_max.iter().skip(i);
-			let common = compare_with.clone().zip(out.clone());
-			//println!("i: {i}, out: {out:?}, pattern_max: {pattern_max:?}, compare_with: {:?}, common: {:?}", compare_with.clone().collect::<Vec<_>>(), common.clone().collect::<Vec<_>>());
-			let first_diff = common.clone().position(|(a,b)| *a != b && *a != Color::Any && b != Color::Any);
-			if first_diff == None {
-				//println!("TOTO");
-				i += common.len();
-				continue;
-			};
-			let to_add = /*first_diff.unwrap() + */ 1;
-			out = pattern_max[0..(out.len()+1)].into();
-			i = out.len();
-			//i += to_add;
-			//println!("TATA: first_diff: {}, i: {i}, out: {out:?}, again: {}", first_diff.unwrap(), i < pattern_max.len());
-			//out = [out.repeat(j), compare_with.clone().take(to_add).map(|c| *c).collect::<Vec<_>>()].concat();
-		}
-		pivot(&mut out, start);
-		eprintln!("{:?} -> {:?}, ({})", self.0, out, self.clone().1.unwrap_or_default());
-		out
-	}
-
-	fn remove_optional_any(&self, initial_pattern: Vec<Color>) -> Vec<Color> {
-		if (!initial_pattern.contains(&Color::Any)) {
-			return initial_pattern;
-		}
-		let mut out = initial_pattern.clone();
-		let mut i = 0;
-		let mut j = 0;
-		'main: while i < self.0.len() {
-			let compare_with = self.0.iter().skip(i);
-			let common = compare_with.clone().zip(out.clone());
-			i += common.len();
-			let mut k = 0;
-			for (initial, pattern) in common {
-				if *initial != pattern && *initial != Color::Any {
-					if pattern == Color::Any {
-						// change color in pattern
-						out[k] = *initial;
-						//println!("k:{k} out:{out:?}");
-					} else {
-						out = [initial_pattern.clone().repeat(j - 1), out].concat();
-						//println!("j:{j} out:{out:?}");
-						i = 0;
-						j = 0;
-						continue 'main;
-					}
-				}
-				k += 1;
-			}
-			j += 1;
-		}
-		eprintln!("-> {out:?}");
-		out
-	}
-}
-
-fn pivot<T>(vec: &mut Vec<T>, amount: usize) {
-	for _ in 0..amount {
-		let last = vec.pop().unwrap();
-		vec.insert(0, last);
+	fn pattern_period(&self) -> usize {
+		let all_defined = self.0.iter().enumerate().filter(|(a, c)| c.get_color() != None);
+		if all_defined.clone().collect::<Vec<_>>().len() == 0 { return 1; }
+		// get the index(a) - index(b) when color(a) != color(b)
+		let conflicts = dbg!(all_defined.clone().flat_map(|(i1, c1)| all_defined.clone().filter(move |(_, c2)| c1 != *c2).map(move |(i2,_)| i1.abs_diff(i2))).collect::<HashSet<_>>());
+		// list of conflicting numbers and their divisors
+		let conflicts_divisor = dbg!(conflicts.iter().flat_map(|c| (1..=*c).filter(move |i| c % i == 0)).collect::<HashSet<_>>());
+		(1_usize..).find(move |p| !conflicts_divisor.contains(p)).unwrap()
 	}
 }
 
@@ -132,7 +56,7 @@ impl Color {
 
 pub fn main() -> u64 {
 	let input = dbg!(BarCode::parse_vec(&get_input()));
-	input.iter().map(|code| code.pattern().len()).reduce(|a, b| a + b).unwrap() as u64
+	input.iter().map(|code| code.pattern_period()).reduce(|a, b| a + b).unwrap() as u64
 }
 
 #[cfg(test)]
@@ -143,8 +67,8 @@ mod test {
 
 	fn check(bar_code: &str, solution: Vec<Color>) {
 		let code = BarCode::parse(bar_code);
-		let small = code.pattern();
-		assert_eq!(small, solution);
+		let small = code.pattern_period();
+		assert_eq!(small, solution.len());
 	}
 
 	#[test]
@@ -180,5 +104,92 @@ mod test {
 	#[test]
 	fn r_rbrgrb() {
 		check("r?rbrgrb rgrb", vec![Red, Green, Red, Blue]);
+	}
+}
+
+mod failed_attempts {
+	use super::*;
+
+	impl BarCode {
+		fn pattern(&self) -> Vec<Color> {
+			let initial_pattern = self.pattern_with_optional_any();
+			self.remove_optional_any(initial_pattern)
+		}
+
+		fn pattern_with_optional_any(&self) -> Vec<Color> {
+			let start = self.0.iter().position(|x| x.get_color().is_some());
+			if start == None {
+				let out = vec![Color::Any];
+				eprintln!("{:?} -> {:?}", self.0, out);
+				return out;
+			};
+			let start = start.unwrap();
+			let end = self.0.len() - self.0.iter().rev().position(|x| x.get_color().is_some()).unwrap();
+			let pattern_max = &self.0[start..end];
+			let mut out = vec![pattern_max[0]];
+			let mut i = 0;
+			while i < pattern_max.len() {
+				//pause();
+				let compare_with = pattern_max.iter().skip(i);
+				let common = compare_with.clone().zip(out.clone());
+				//println!("i: {i}, out: {out:?}, pattern_max: {pattern_max:?}, compare_with: {:?}, common: {:?}", compare_with.clone().collect::<Vec<_>>(), common.clone().collect::<Vec<_>>());
+				let first_diff = common.clone().position(|(a,b)| *a != b && *a != Color::Any && b != Color::Any);
+				if first_diff == None {
+					//println!("TOTO");
+					i += common.len();
+					continue;
+				};
+				let to_add = /*first_diff.unwrap() + */ 1;
+				out = pattern_max[0..(out.len()+1)].into();
+				i = out.len();
+				//i += to_add;
+				//println!("TATA: first_diff: {}, i: {i}, out: {out:?}, again: {}", first_diff.unwrap(), i < pattern_max.len());
+				//out = [out.repeat(j), compare_with.clone().take(to_add).map(|c| *c).collect::<Vec<_>>()].concat();
+			}
+			pivot(&mut out, start);
+			eprintln!("{:?} -> {:?}, ({})", self.0, out, self.clone().1.unwrap_or_default());
+			out
+		}
+
+		fn remove_optional_any(&self, initial_pattern: Vec<Color>) -> Vec<Color> {
+			if (!initial_pattern.contains(&Color::Any)) {
+				return initial_pattern;
+			}
+			let mut out = initial_pattern.clone();
+			let mut i = 0;
+			let mut j = 0;
+			'main: while i < self.0.len() {
+				let compare_with = self.0.iter().skip(i);
+				let common = compare_with.clone().zip(out.clone());
+				i += common.len();
+				let mut k = 0;
+				for (initial, pattern) in common {
+					if *initial != pattern && *initial != Color::Any {
+						if pattern == Color::Any {
+							// change color in pattern
+							out[k] = *initial;
+							//println!("k:{k} out:{out:?}");
+						} else {
+							out = [initial_pattern.clone().repeat(j - 1), out].concat();
+							//println!("j:{j} out:{out:?}");
+							i = 0;
+							j = 0;
+							continue 'main;
+						}
+					}
+					k += 1;
+				}
+				j += 1;
+			}
+			eprintln!("-> {out:?}");
+			out
+		}
+	}
+
+	fn pivot<T>(vec: &mut Vec<T>, amount: usize) {
+		for _ in 0..amount {
+			let last = vec.pop().unwrap();
+			vec.insert(0, last);
+		}
 	}
 }
