@@ -21,6 +21,22 @@ impl BarCode {
 		let conflicts_divisor = dbg!(conflicts.iter().flat_map(|c| (1..=*c).filter(move |i| c % i == 0)).collect::<HashSet<_>>());
 		(1_usize..).find(move |p| !conflicts_divisor.contains(p)).unwrap()
 	}
+	fn pattern(&self) -> Vec<Color> {
+		let period = self.pattern_period();
+		let mut pattern = vec![Color::Any].repeat(period);
+		for (idx, color) in self.0.iter().enumerate() {
+			if let Some(color) = color.get_color() {
+				let slot = &mut pattern[idx % period];
+				if color == *slot {}
+				else if *slot == Color::Any {
+					*slot = color;
+				} else {
+					unreachable!()
+				}
+			}
+		}
+		pattern
+	}
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,8 +83,8 @@ mod test {
 
 	fn check(bar_code: &str, solution: Vec<Color>) {
 		let code = BarCode::parse(bar_code);
-		let small = code.pattern_period();
-		assert_eq!(small, solution.len());
+		let pattern = code.pattern();
+		assert_eq!(pattern, solution);
 	}
 
 	#[test]
@@ -111,7 +127,7 @@ mod failed_attempts {
 	use super::*;
 
 	impl BarCode {
-		fn pattern(&self) -> Vec<Color> {
+		fn _pattern(&self) -> Vec<Color> {
 			let initial_pattern = self.pattern_with_optional_any();
 			self.remove_optional_any(initial_pattern)
 		}
