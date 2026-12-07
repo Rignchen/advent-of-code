@@ -44,9 +44,31 @@ impl Coordinate {
 	fn parse_lines(text: &str) -> HashMap<String, Self> {
 		text.lines().map(Self::parse).collect()
 	}
+	fn filter_usefull(map: &HashMap<String, Self>, searched: &str, found: &mut Vec<String>) -> HashMap<String, Self> {
+		if found.contains(&searched.to_string()) {
+			return HashMap::new();
+		}
+		let searched_coord = map[searched].clone();
+		found.push(searched.to_string());
+		let mut out = HashMap::from([(searched.to_string(), searched_coord.clone())]);
+		match searched_coord {
+			Self::Offsetted { from, .. } => {
+				out.extend(Self::filter_usefull(map, &from, found));
+			},
+			Self::Between { first, second, .. } => {
+				out.extend(Self::filter_usefull(map, &first, found));
+				out.extend(Self::filter_usefull(map, &second, found));
+			},
+			_ => {}
+		}
+		out
+	}
 }
 
 pub fn main(input: &str) -> u64 {
 	let input = Coordinate::parse_lines(input);
+	dbg!(input.len());
+	let usefull = Coordinate::filter_usefull(&input, "SHOVEL", &mut vec![]);
+	dbg!(usefull.len());
 	0
 }
