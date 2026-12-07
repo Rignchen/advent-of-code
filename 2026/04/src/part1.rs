@@ -13,6 +13,17 @@ impl BarCode {
 		text.lines().map(Self::parse).collect()
 	}
 	pub fn pattern_period(&self) -> usize {
+		/*
+		 * We find the size of the period as the first one without conflict
+		 * There is a conflict when the size of the period is a dividor of (index(a) - index(b)) and color(a) != color(b)
+		 *
+		 * We start by finding all the colors that aren't `Any` (with their index)
+		 * if there is none then the period has a size of 1 (`Any`)
+		 * then we get all the positions where the colors are not the same
+		 * we then take the difference between them
+		 * we get all the dividor of these numbers
+		 * finally we take the first number that isn't one of these
+		 */
 		let all_defined = self.0.iter().enumerate().filter(|(a, c)| c.get_color() != None);
 		if all_defined.clone().collect::<Vec<_>>().len() == 0 { return 1; }
 		// get the index(a) - index(b) when color(a) != color(b)
