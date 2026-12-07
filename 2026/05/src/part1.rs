@@ -2,6 +2,37 @@ use crate::{*, passthrough as dbg};
 use std::collections::HashMap;
 use regex::regex;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CoordinateMap(HashMap<String, Coordinate>);
+impl CoordinateMap {
+	fn parse(text: &str) -> Self {
+		Self(text.lines().map(Coordinate::parse).collect())
+	}
+	fn new() -> Self {
+		Self(HashMap::new())
+	}
+	fn filter_usefull(&self, searched: &str, found: &mut Vec<String>) -> Self {
+		if found.contains(&searched.to_string()) {
+			return Self::new();
+		}
+		let map =  &self.0;
+		let searched_coord = map[searched].clone();
+		found.push(searched.to_string());
+		let mut out = HashMap::from([(searched.to_string(), searched_coord.clone())]);
+		match searched_coord {
+			Coordinate::Offsetted { from, .. } => {
+				out.extend(self.filter_usefull(&from, found).0);
+			},
+			Coordinate::Between { first, second, .. } => {
+				out.extend(self.filter_usefull(&first, found).0);
+				out.extend(self.filter_usefull(&second, found).0);
+			},
+			_ => {}
+		}
+		Self(out)
+	}
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 enum Coordinate {
 	Exact {
@@ -41,34 +72,12 @@ impl Coordinate {
 			unreachable!("data is dirty: {line}")
 		}
 	}
-	fn parse_lines(text: &str) -> HashMap<String, Self> {
-		text.lines().map(Self::parse).collect()
-	}
-	fn filter_usefull(map: &HashMap<String, Self>, searched: &str, found: &mut Vec<String>) -> HashMap<String, Self> {
-		if found.contains(&searched.to_string()) {
-			return HashMap::new();
-		}
-		let searched_coord = map[searched].clone();
-		found.push(searched.to_string());
-		let mut out = HashMap::from([(searched.to_string(), searched_coord.clone())]);
-		match searched_coord {
-			Self::Offsetted { from, .. } => {
-				out.extend(Self::filter_usefull(map, &from, found));
-			},
-			Self::Between { first, second, .. } => {
-				out.extend(Self::filter_usefull(map, &first, found));
-				out.extend(Self::filter_usefull(map, &second, found));
-			},
-			_ => {}
-		}
-		out
-	}
 }
 
 pub fn main(input: &str) -> u64 {
-	let input = Coordinate::parse_lines(input);
-	dbg!(input.len());
-	let usefull = Coordinate::filter_usefull(&input, "SHOVEL", &mut vec![]);
-	dbg!(usefull.len());
+	let input = CoordinateMap::parse(input);
+	dbg!(input.0.len());
+	let usefull = input.filter_usefull("SHOVEL", &mut vec![]);
+	dbg!(usefull.0.len());
 	0
 }
