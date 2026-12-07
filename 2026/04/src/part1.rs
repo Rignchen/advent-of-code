@@ -2,9 +2,9 @@ use std::collections::HashSet;
 use crate::{get_input, passthrough as dbg};
 
 #[derive(Debug, Clone)]
-struct BarCode(Vec<Color>, Option<String>);
+pub struct BarCode(Vec<Color>, Option<String>);
 impl BarCode {
-	fn parse(code: &str) -> Self {
+	pub fn parse(code: &str) -> Self {
 		let split = code.split_once(' ').map_or((code, None),|(cd, cm)| (cd, Some(cm.to_string())));
 		let puzzle = split.0.chars().map(Color::parse).collect();
 		Self(puzzle, split.1)
@@ -12,7 +12,7 @@ impl BarCode {
 	fn parse_vec(text: &str) -> Vec<Self> {
 		text.lines().map(Self::parse).collect()
 	}
-	fn pattern_period(&self) -> usize {
+	pub fn pattern_period(&self) -> usize {
 		let all_defined = self.0.iter().enumerate().filter(|(a, c)| c.get_color() != None);
 		if all_defined.clone().collect::<Vec<_>>().len() == 0 { return 1; }
 		// get the index(a) - index(b) when color(a) != color(b)
