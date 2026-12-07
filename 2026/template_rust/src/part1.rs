@@ -1,6 +1,5 @@
-use crate::{get_input, passthrough as dbg};
+use crate::{*, passthrough as dbg};
 
-pub fn main() -> u64 {
-	let input = dbg!(&get_input());
+pub fn main(input: &str) -> u64 {
 	0
 }
